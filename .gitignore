@@ -41,3 +41,17 @@ example
 # generated native folders
 /ios
 /android
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+.venv/
+__pycache__/
+
+# original recordings, not used by the app
+assets/audio/*.opus
+assets/audio/Call_ringing_tone.mp3
+assets/audio/Claude outputs/

@@ -1,98 +1,52 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Redirect, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { CallTime } from '@/features/onboarding/CallTime';
+import { FirstCall } from '@/features/onboarding/FirstCall';
+import { Header } from '@/features/onboarding/Header';
+import { Level } from '@/features/onboarding/Level';
+import { Meet } from '@/features/onboarding/Meet';
+import { Reactions } from '@/features/onboarding/Reactions';
+import { useSettings } from '@/features/settings/useSettings';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
+export default function Onboarding() {
+    const router = useRouter();
+    const [step, setStep] = useState(1);
+    const [room, setRoom] = useState('#FFC531'); // the background colour
+    const { minutes, setMinutes, finishOnboarding } = useSettings();
+    const [seen] = useState(() => useSettings.getState().onboarded); // checked once, when the app opens
+
+    const leave = (to: '/home' | '/call') => {
+        finishOnboarding();
+        router.replace(to);
+    };
+    const goTo = (next: number, color: string) => {
+        setStep(next);
+        setRoom(color);
+    };
+
+    if (seen) return <Redirect href="/home" />;
+
     return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
+        <Animated.View style={[styles.screen, { backgroundColor: room }]}>
+            <Header step={step} onSkip={() => leave('/home')} />
+            {step === 1 && <Meet onNext={() => goTo(2, '#8FD3FF')} />}
+            {step === 2 && <Reactions onNext={() => goTo(3, '#FF9DBF')} setRoom={setRoom} />}
+            {step === 3 && <Level onNext={() => goTo(4, '#8FD3FF')} />}
+            {step === 4 && (
+                <CallTime minutes={minutes} setMinutes={setMinutes} onNext={() => goTo(5, '#FFC531')} />
+            )}
+            {step === 5 && <FirstCall minutes={minutes} onNext={() => leave('/call')} />}
+        </Animated.View>
     );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  screen: {
+    flex: 1, overflow: 'hidden',
+    transitionProperty: 'backgroundColor',
+    transitionDuration: 400,
   },
 });
